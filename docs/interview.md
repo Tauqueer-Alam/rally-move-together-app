@@ -2,7 +2,13 @@
 
 [Open the live app](https://rally-move-together.vercel.app/). For a two-person walkthrough, choose **Squad → Start a squad**, enter a squad name and nickname, and open the invite in a private window. Use a different nickname there. Open **Squad → Leave this squad** in each window when you finish.
 
-## Show the product in one minute
+## Open with the one-minute test
+
+**“What if the friend with the least time could contribute just as much?”** On the second screen of the introduction, select **You again** and then **A friend**. Show the score changing from two to three. The exercise and time stay the same. If you have already used this browser, choose **Edit profile → Replay introduction**.
+
+Gemini can suggest a shorter move, but the score depends only on who went last. To demonstrate the rule from the source directory, run `node --test --test-name-pattern="one-minute test" tests/core.test.mjs`. The test tries 60 different moves and durations on each turn, both with and without a handoff. These are 7,200 software cases. A real pilot would be needed to learn whether the bonus helps beginners return.
+
+## Walk through the app
 
 Start with a concrete problem. Two friends can each spare five minutes, but they cannot find the same five minutes. Rally makes each friend’s activity set up the next turn.
 

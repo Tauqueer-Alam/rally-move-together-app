@@ -5,11 +5,19 @@
 Rally is a mobile web app for beginners who want to move with friends on different schedules. Each move earns a trail step. Follow another person to earn two. At ten steps, the squad reaches a new peak. There is no daily deadline.
 
 <p align="center">
+  <img src="docs/onboarding.webp" width="24%" alt="Try changing who goes next to compare two steps with three">
   <img src="docs/today.webp" width="24%" alt="Today's suggested walk and the shared mountain trail">
   <img src="docs/ai-chat.webp" width="24%" alt="Gemini suggests a two-minute desk stretch before an exam">
   <img src="docs/challenge.webp" width="24%" alt="Two friends completing a shared challenge">
-  <img src="docs/reminders.webp" width="24%" alt="Saved weekly plan with a 7 PM reminder">
 </p>
+
+## Try the one-minute test
+
+On a first visit, press **Next** and switch between **You again** and **A friend**. Two moves by the same person earn two steps. Passing the second turn to a friend earns three. The preview uses the live scoring rule and leaves your trail untouched.
+
+The tour has **Back** and **Skip** controls. Pick **Edit profile → Replay introduction** to revisit it. Direct invitations open the join form immediately, and returning users can resume a workout without going through the tour. The interface respects reduced motion preferences.
+
+Why keep time out of the score? A beginner who can spare one minute can contribute as much as someone with fifteen. In [the scoring test](tests/core.test.mjs), four activities and fifteen durations give each turn 60 possibilities. Testing both turn orders for each pair covers 7,200 cases. This verifies the scoring rule. How it affects motivation is still an open question.
 
 ## Run locally
 

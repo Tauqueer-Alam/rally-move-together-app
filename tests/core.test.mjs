@@ -1,6 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addActivity, cheer, climb, day, reward, sampleRoom, suggest, syncDue } from '../public/core.js'
+import { addActivity, cheer, climb, day, durations, moves, reward, sampleRoom, suggest, syncDue } from '../public/core.js'
+
+test('one-minute test: changing the workout never changes the relay score', () => {
+  // Compare every ordered pair of valid moves, holding the turn order fixed.
+  // The control repeats the same member. The other case passes to a friend.
+  const choices = moves.flatMap((_, move) =>
+    Array.from({ length: durations.at(-1) }, (_, i) => ({ move, minutes: i + 1 })))
+  for (const first of choices) {
+    for (const second of choices) {
+      for (const by of ['a', 'b']) {
+        const room = { total: 0, people: [{ id: 'a' }, { id: 'b' }], events: [] }
+        const opening = addActivity(room, 'a', { ...first, id: 'first-move' })
+        const next = addActivity(room, by, { ...second, id: 'next-move' })
+        assert.equal(opening.steps, 1)
+        assert.equal(next.steps, by === 'a' ? 1 : 2)
+        assert.equal(room.total, by === 'a' ? 2 : 3)
+      }
+    }
+  }
+})
 
 test('squad updates slow down while idle and resume after interaction', () => {
   assert.equal(syncDue(1000, 5000), true)

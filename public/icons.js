@@ -34,3 +34,28 @@ const paths = {
 export function icon(name, size = 20) {
   return `<svg aria-hidden="true" class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`
 }
+
+// A summit pin with a cut-out ridge and a moving reflection.
+export function summitBadge() {
+  return `<svg class="summit-pin" viewBox="0 0 190 190" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="pin-metal" x1="0" y1="0" x2=".6" y2="1">
+        <stop stop-color="#fffbd4"/><stop offset=".34" stop-color="#ffe586"/>
+        <stop offset=".55" stop-color="#e99c27"/><stop offset=".81" stop-color="#fff496"/><stop offset="1" stop-color="#ea9221"/>
+      </linearGradient>
+      <clipPath id="pin-cut"><circle cx="95" cy="80" r="61"/></clipPath>
+    </defs>
+    <path d="M59 101 30 174 59 165 72 187 98 113M131 101 160 174 131 165 118 187 92 113" fill="#abf000" stroke="#193c10" stroke-width="3"/>
+    <path d="m73 109-20 52m64-52 20 52" stroke="#547809" stroke-width="7"/>
+    <circle cx="95" cy="84" r="65" fill="#ad5c12" stroke="#492f0e" stroke-width="2"/>
+    <circle cx="95" cy="80" r="64" fill="url(#pin-metal)" stroke="#fff7b1" stroke-width="2"/>
+    <circle cx="95" cy="80" r="53" fill="#102919" stroke="#8a5318" stroke-width="3"/>
+    <circle cx="95" cy="80" r="48" stroke="#ffe88b" stroke-dasharray="1 6" stroke-width="2" stroke-linecap="round"/>
+    <path d="m57 100 27-49 12 22 13-16 25 43H57Z" fill="url(#pin-metal)"/>
+    <path d="m84 51 4 31 6-5-7 23H70l12-25-7-3Z" fill="#fffdcc"/>
+    <path d="M84 51V40l16 3-16 4" stroke="#ffed89" stroke-width="2.6" fill="#ffee91"/>
+    <path d="m95 105 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Z" fill="#ffe584"/>
+    <g clip-path="url(#pin-cut)"><path class="pin-glint" d="M80 0h28L55 150H27Z" fill="white" opacity=".36"/></g>
+    <path d="M21 27q0 14 13 14-13 0-13 14 0-14-13-14 13 0 13-14M158 3q0 16 16 16-16 0-16 16 0-16-16-16 16 0 16-16M173 73q0 9 10 9-10 0-10 9 0-9-10-9 10 0 10-9" fill="#fff6b4"/>
+  </svg>`
+}

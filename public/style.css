@@ -609,6 +609,110 @@ body.busy #phone::before { content: ''; position: absolute; width: 100%; height:
 .due { gap: 12px; color: var(--lime); font-size: 14px; border-radius: 14px; background: #b7ff0012; padding: 10px 12px; margin: 0 0 14px }
 .due .grow { font-weight: 720; color: var(--text) }
 .due .round { width: 32px; height: 32px }
+/* First visit. The skyline fades into the same background as Today. */
+main.touring { padding: 0; background: var(--bg) }
+.tour {
+  min-height: 100%; position: relative; isolation: isolate; overflow: hidden;
+  padding: max(18px,env(safe-area-inset-top)) 6% max(25px,var(--bottom));
+  display: flex; flex-direction: column;
+}
+.tour::before, .tour::after { content: ""; position: absolute; inset: 0 0 auto; height: 56%; z-index: -1 }
+.tour::before { background: url("assets/alpine.webp") 69% 50%/cover; animation: vista .8s ease-out }
+.tour::after { background: linear-gradient(#03150de6, #03150d22 31%, #05160938 53%, #050706e8 90%, var(--bg)) }
+.tour header { margin: 0; min-height: 44px }
+.tour-skip { font-size: 14px; border-radius: 24px; padding: 0 18px; height: 44px; background: #05100b80; border: 1px solid #ffffff40 }
+.tour-scene { flex: 1; display: grid; align-items: end; padding: 16px 0 0; min-height: 185px }
+.tour-art { display: flex; flex-direction: column; gap: 18px; align-items: center; justify-content: end }
+.tour-shoe, .tour-art > .summit-pin {
+  width: min(61%,25dvh,211px); aspect-ratio: 1; display: grid;
+  animation: arrival .68s cubic-bezier(.19,1,.27,1.22) both;
+  filter: drop-shadow(0 15px 13px #081905a3);
+}
+.tour-shoe .object { width: 100%; transform: rotate(18deg) }
+.tour-chip {
+  display: flex; align-items: center; gap: 6px; padding: 9px 16px;
+  color: var(--lime); font-weight: 800; border: 1px solid #b7ff0066;
+  background: linear-gradient(135deg,#23381af5,#091008f5); border-radius: 26px;
+  box-shadow: 0 4px 25px #13250f88; animation: lift .38s .18s backwards;
+}
+.tour-pair { display: flex; width: min(98%,330px); align-items: center; padding-bottom: 16px; justify-content: center }
+.tour-pair > div { position: relative; display: flex; flex: none }
+.tour-pair > div:last-child { animation: arrival .55s .08s cubic-bezier(.2,.92,.22,1.26) backwards }
+.tour-pair > svg { width: 30%; margin: 0 7px 22px; overflow: visible; filter: drop-shadow(0 2px 3px #042404) }
+.tour-pair path { fill: none; stroke: var(--lime); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round }
+.tour-pair path:first-child { stroke-dasharray: 1; animation: trace .44s both }
+.tour-pair .avatar { width: min(23vw,12dvh,92px); height: auto; aspect-ratio: 1; box-shadow: 0 0 0 4px var(--text), 0 8px 25px #081c08ab }
+.tour-pair b {
+  position: absolute; right: -6px; bottom: -12px; background: var(--lime); padding: 4px 9px;
+  border-radius: 22px; color: var(--ink); border: 2px solid #122609; font-size: 16px;
+}
+.tour-copy { padding-top: clamp(22px,5dvh,44px); text-align: center; min-height: min(35dvh,290px) }
+.tour-steps { display: flex; align-items: center; gap: 6px; justify-content: center }
+.tour-steps i { width: 7px; height: 7px; background: #415042; border-radius: 9px }
+.tour-steps .active { width: 27px; background: var(--lime) }
+.tour h1 { margin: 22px 0 12px; font-size: clamp(29px,9vw,40px); letter-spacing: -.05em; outline: none; animation: lift .34s ease-out }
+.tour h1 span { color: var(--lime) }
+.tour p { margin: 0 auto; font-size: 15px; line-height: 1.62; max-width: 340px; color: #c1cbc0; text-wrap: pretty; animation: lift .38s .05s ease-out backwards }
+.tour-switch { display: flex; gap: 3px; padding: 4px; margin: 17px auto 0; border: 1px solid var(--line); border-radius: 26px; width: min(100%,284px); background: var(--surface) }
+.tour-switch button { flex: 1; height: 40px; border-radius: 22px; font-size: 14px; color: #bec6be }
+.tour-switch [aria-pressed=true] { color: var(--lime); background: #25371a; box-shadow: inset 0 0 0 1px #b7ff0038 }
+.tour-actions { display: flex; gap: 12px; padding-top: 18px }
+.tour-actions .primary { min-height: 55px; border-radius: 18px; font-size: 16px }
+.tour-actions .round { flex: 0 0 55px; height: 55px; border-radius: 18px }
+.pin-glint { animation: glint 1s .4s both }
+@keyframes vista { from { opacity: .72 } }
+@keyframes lift { from { opacity: 0; transform: translateY(10px) } }
+@keyframes arrival { from { opacity: 0; transform: translateY(20px) scale(.77) rotate(-8deg) } }
+@keyframes trace { from { stroke-dashoffset: 1 } }
+@keyframes glint { from { transform: translateX(-100px) } to { transform: translateX(150px) } }
+@media (max-height: 736px), (max-width: 360px) {
+  .tour { padding-block: max(12px,env(safe-area-inset-top)) var(--bottom) }
+  .tour-copy { padding-top: 20px; min-height: 215px }
+  .tour h1 { margin: 14px 0 7px; font-size: 30px }
+  .tour p { font-size: 14px; line-height: 1.5 }
+  .tour-art { gap: 10px }
+  .tour-switch, .tour-actions { margin-top: 10px }
+  .tour-actions { padding-top: 0 }
+  .tour-scene { min-height: 130px }
+}
+/* The trail lands first, then the step count and earned badge respond. */
+.win-score { display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; isolation: isolate; margin: 9px 0 0 }
+.win-score h1 { margin: 0 }
+.win-score .summit-pin { width: 62px }
+.landed .score b, .landed + .win-score h1 { animation: step-in .44s ease-out }
+.landed .aura { transform-origin: 0 0; animation: ripple .68s ease-out }
+.landed + .win-score .summit-pin, .landed ~ .pair-win .icon { animation: arrival .53s cubic-bezier(.17,1,.4,1.36) }
+.landed + .win-score .pin-glint { animation: glint .75s .25s both }
+.burst { position: absolute; width: 0; height: 0; pointer-events: none; z-index: -1 }
+.burst i {
+  position: absolute; width: 5px; height: 9px; opacity: 0; border-radius: 2px;
+  background: #cdff42; --angle: calc(var(--i) * 30deg + 15deg);
+}
+.burst i:nth-child(3n) { background: #ffd668; border-radius: 50%; height: 6px }
+.burst i:nth-child(3n+1) { background: #e8fce6 }
+.landed + .win-score .burst i { animation: sparks .84s ease-out }
+@keyframes sparks {
+  0% { opacity: 0; transform: scaleX(2.4) rotate(var(--angle)) translateY(-16px) scale(.25) }
+  14%, 48% { opacity: .95 }
+  100% { opacity: 0; transform: scaleX(2.4) rotate(var(--angle)) translateY(-55px) rotate(130deg) scale(.55) }
+}
+@keyframes ripple {
+  0% { transform: scale(.65) }
+  55% { transform: scale(1.8); opacity: .16 }
+}
+@keyframes step-in { 40% { transform: scale(1.12); text-shadow: 0 0 20px #b7ff0080 } }
+nav button[aria-current] .icon { animation: step-in .3s ease-out }
+.finish-art .object { animation: lift .33s ease-out }
+.cheer.cheered span { animation: step-in .4s ease-out }
+#ring { transition: stroke-dasharray .22s linear }
+@media (max-height: 680px) {
+  .celebrate .hero { max-height: 180px }
+  .celebrate .inset { padding: 12px; margin-bottom: 7px }
+  .celebrate .win-score h1 { font-size: 30px }
+  .celebrate .win-score .summit-pin { width: 48px }
+  .celebrate p { margin: 5px 0 10px }
+}
 @media (prefers-reduced-motion: reduce) {
+  .pin-glint { display: none }
   *, *::before, *::after { transition: none !important; animation: none !important }
 }

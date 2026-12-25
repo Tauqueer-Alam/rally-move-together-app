@@ -1,5 +1,5 @@
 import { moves, goal, durations, day, suggest, sampleRoom, addActivity, reward, climb, cheer, challenge, phrases, checkpoints, nextNote, noteVisible, syncDue } from './core.js'
-import { icon } from './icons.js'
+import { icon, summitBadge } from './icons.js'
 import { planMove } from './planner.js'
 import { makeStory } from './story.js'
 import { coachPlan, coachWeek, squadMission, energyNames, effortNames, ratedMoves } from './coach.js'
@@ -18,12 +18,17 @@ const avatar = (n, size = 38) => `<span aria-hidden="true" class="avatar tile t$
 const object = n => `<span aria-hidden="true" class="object tile t${n}"></span>`
 const portable = location.protocol === 'file:' || document.documentElement.hasAttribute('data-portable')
 const defaultProfile = { name: portable ? 'Alex' : '', face: 0, minutes: 5, focus: -1 }
+const invitePattern = /^#join=([a-f0-9]{10})$/i
+let tourPage = -1
+let friendNext = true
 
 function initial() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey))
     if (saved) return saved
   } catch { /* Storage may be disabled for a downloaded file. */ }
+  // A saved profile already knows Rally. An invitation goes straight to joining.
+  if (!invitePattern.test(location.hash)) tourPage = 0
   return {
     profile: { ...defaultProfile }, history: [], active: '', sessions: {}, seen: {},
     demo: portable ? sampleRoom({ id: 'me', ...defaultProfile }) :
@@ -138,7 +143,7 @@ async function api(action, data = {}, current = session()) {
 }
 
 async function synchronize(force = false) {
-  if (document.hidden || busy || syncing || state.workout || sheet.open) return
+  if (document.hidden || busy || syncing || state.workout || sheet.open || tourPage >= 0) return
   if (lastDay !== day() || Boolean(screen.querySelector('.due')) !== reminderDue(state.weekPlan, state.history)) {
     lastDay = day()
     render()
@@ -158,8 +163,12 @@ async function synchronize(force = false) {
       current.room = result.room
       save()
       render()
-      if (cached.total < current.room.total) notify('Your squad moved up the trail!')
-      else if (force) notify('Squad updated.')
+      if (cached.total < current.room.total) {
+        const previous = climb(cached.total)
+        const next = climb(current.room.total)
+        if (tab === 0 && previous.index === next.index) animateClimb(previous.current, next.current, screen)
+        notify('Your squad moved up the trail!')
+      } else if (force) notify('Squad updated.')
     } else if (force) {
       notify('Your squad is up to date.')
     }
@@ -192,6 +201,55 @@ function notices() {
     }
   }
   return items.sort((a,b) => b.at - a.at)
+}
+
+// Preview the same turn rule as a saved move, using only an isolated example.
+function relayExample() {
+  const steps = reward({ events: [{ by: 'you' }] }, friendNext ? 'friend' : 'you')
+  return `<div class="tour-pair" aria-hidden="true">
+    <div>${avatar(0,88)}<b>+1</b></div>
+    <svg viewBox="0 0 96 48"><path d="M5 37 Q47 -10 90 29" pathLength="1"/><path d="M76 30 90 29 88 15"/></svg>
+    <div>${avatar(friendNext ? 1 : 0,88)}<b>+${steps}</b></div>
+    </div><span class="tour-chip">${icon('bolt',17)} 1 + ${steps} = ${1 + steps} steps</span>`
+}
+
+function tour() {
+  const pages = [
+    ['Start', 'small.', 'A one-minute stretch earns one trail step. So does a 15-minute walk. Pick a move that fits your day.'],
+    ['Take', 'turns.', 'Imagine you earned one step. A friend can take the next turn for two. Who goes next?'],
+    ['Reach the', 'peak.', 'At ten steps, you unlock the next mountain. Climb solo or invite friends. Your steps stay put on rest days.']
+  ]
+  const [title, accent, detail] = pages[tourPage]
+  const art = [
+    `<div class="tour-shoe">${object(0)}</div><span class="tour-chip">${icon('bolt',17)} +1 trail step</span>`,
+    relayExample(),
+    `${summitBadge()}<span class="tour-chip">${icon('flag',17)} ${goal} / ${goal} steps</span>`
+  ]
+  return `<section class="tour tour-${tourPage}" aria-label="How Rally works">
+    <header><span class="brand row"><img src="assets/logo.svg" alt="" height="33">Rally</span>
+      <button class="tour-skip" data-do="tour-end">Skip</button></header>
+    <div class="tour-scene"><div class="tour-art" aria-live="polite" aria-atomic="true">${art[tourPage]}</div></div>
+    <div class="tour-copy">
+      <div class="tour-steps" aria-hidden="true">${pages.map((_,i) => `<i class="${i === tourPage ? 'active' : ''}"></i>`).join('')}</div>
+      <h1 tabindex="-1" aria-label="${tourPage+1} of 3. ${title} ${accent}">${title} <span>${accent}</span></h1>
+      <p>${detail}</p>
+      ${tourPage === 1 ? `<div class="tour-switch" role="group" aria-label="Who goes next?">
+        <button data-do="tour-person" data-n="0" aria-pressed="${!friendNext}">You again</button>
+        <button data-do="tour-person" data-n="1" aria-pressed="${friendNext}">A friend</button></div>` : ''}
+    </div>
+    <div class="tour-actions">
+      ${tourPage ? `<button class="round" data-do="tour-back" aria-label="Back">${icon('back',22)}</button>` : ''}
+      <button class="primary" data-do="${tourPage === 2 ? 'tour-end' : 'tour-next'}">${tourPage === 2 ? 'Get started' : 'Next'} ${icon('arrow',21)}</button>
+    </div>
+  </section>`
+}
+
+function showTour(page) {
+  dismiss()
+  tourPage = page
+  render()
+  screen.scrollTop = 0
+  screen.querySelector(tourPage >= 0 ? '.tour h1' : '.brand')?.focus({ preventScroll: true })
 }
 
 function header() {
@@ -230,32 +288,52 @@ function mountain(peak = climb(room().total), review = false) {
   </section>`
 }
 
+// Build the markers once per view. Only the current marker travels along the path.
 function drawRoute(root = screen, n = climb(room().total).current) {
   const line = root.querySelector('.line')
   if (!line) return
-  const length = line.getTotalLength()
-  const dots = [...[0, 3, 6].filter(i => Math.abs(i - n) > 0.6), n]
-  root.querySelector('.points-map').innerHTML = dots.map(i => {
-    const p = line.getPointAtLength(i * length / goal)
-    return `<g transform="translate(${p.x} ${p.y})" class="${i === n ? 'here' : i < n ? 'passed' : 'ahead'}">
-      ${i === n ? '<circle class="aura" r="15"/><circle class="rim" r="9"/>' : ''}
-      <circle r="${i === n ? 5 : 4}"/></g>`
-  }).join('')
+  const map = root.querySelector('.points-map')
+  const length = line.getTotalLength() / goal
+  const at = step => {
+    const p = line.getPointAtLength(step * length)
+    return `translate(${p.x} ${p.y})`
+  }
+  const stops = [0, 3, 6]
+  map.innerHTML = stops.map(i => `<g transform="${at(i)}"><circle r="4"/></g>`).join('') +
+    '<g class="here"><circle class="aura" r="15"/><circle class="rim" r="9"/><circle r="5"/></g>'
+  const cursor = map.lastElementChild
+  const markers = stops.map((_, i) => map.children[i])
+  function move(step) {
+    cursor.setAttribute('transform', at(step))
+    markers.forEach((marker, i) => {
+      marker.classList.toggle('ahead', step < stops[i])
+      marker.style.opacity = Math.min(1, Math.max(0, (Math.abs(step - stops[i]) - .4) * 4))
+    })
+  }
+  move(n)
+  return move
 }
 
-function animateClimb(from, to) {
-  const line = sheet.querySelector('.line')
-  const bar = sheet.querySelector('.progress i')
+function animateClimb(from, to, root = sheet) {
+  const line = root.querySelector('.line')
+  if (!line) return
+  const bar = root.querySelector('.progress i')
+  const score = root.querySelector('.score b')
+  const move = drawRoute(root, from)
+  const hero = root.querySelector('.hero')
   const start = performance.now()
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   function frame(now) {
-    if (!sheet.open || !line.isConnected) return
-    const fraction = reduce ? 1 : Math.min(1, Math.max(0, (now - start - 220) / 950))
+    if (!line.isConnected || (root === sheet && !sheet.open)) return
+    const fraction = reduce ? 1 : Math.min(1, Math.max(0, (now - start - 160) / 720))
     const progress = from + (to - from) * (1 - Math.cos(Math.PI * fraction)) / 2
     line.setAttribute('stroke-dasharray', progress + ' 11')
-    bar.style.width = progress * 10 + '%'
-    drawRoute(sheet, progress)
+    bar.style.width = progress / goal * 100 + '%'
+    const shown = String(Math.round(progress))
+    if (score.textContent !== shown) score.textContent = shown
+    move(progress)
     if (fraction < 1) requestAnimationFrame(frame)
+    else hero.classList.add('landed')
   }
   frame(start)
 }
@@ -946,9 +1024,13 @@ async function finish() {
   const partners = myChallenges().filter(c => c.done[me()] === event.id && c.status === 'complete')
   pop(summit ? 'Summit reached!' : solo() ? 'You moved up the trail!' : 'You moved the squad!', `<div class="celebrate">
     ${mountain({ ...before, current: summit ? goal : after.current }, true)}
-    <h1>+${event.steps} step${event.steps > 1 ? 's' : ''}</h1>
+    <div class="win-score">
+      ${summit ? summitBadge() : ''}
+      <h1>+${event.steps} step${event.steps > 1 ? 's' : ''}</h1>
+      <span class="burst" aria-hidden="true">${Array.from({length: 12}, (_,i) => `<i style="--i:${i}"></i>`).join('')}</span>
+    </div>
     <p>${event.minutes} min · ${moves[event.move].name}${event.steps === 2 ? ' · Relay bonus' : ''}</p>
-    <div class="card inset">${summit ? `${solo() ? 'You' : 'Your squad'} conquered ${before.name}! Next up, ${after.name}.` : `${after.left} more step${after.left === 1 ? '' : 's'} to ${after.name}. ${solo() ? 'Come back whenever you’re ready.' : 'A friend can follow you for a bonus step.'}`}</div>
+    <div class="card inset">${summit ? `${solo() ? 'You' : 'Your squad'} conquered ${before.name}! ${after.current ? 'One extra step carried over to ' : 'Next up, '}${after.name}.` : `${after.left} more step${after.left === 1 ? '' : 's'} to ${after.name}. ${solo() ? 'Come back whenever you’re ready.' : 'A friend can follow you for a bonus step.'}`}</div>
     ${partners.length ? `<h3 class="pair-win">${icon('medal')} Trail partners earned!</h3>` : ''}
     <button class="primary" data-do="close">Back to the trail</button>
     <div class="win-actions">${w.energy != null ? '<button class="subtle" data-do="coach-tab" data-n="1">See next plan</button>' : '<button class="subtle" data-do="tab" data-n="3">View progress</button>'}
@@ -991,6 +1073,12 @@ function downloadStory() {
 }
 
 function render() {
+  screen.classList.toggle('touring', tourPage >= 0)
+  if (tourPage >= 0) {
+    nav.hidden = true
+    screen.innerHTML = tour()
+    return
+  }
   const y = screen.scrollTop
   const draft = screen.querySelector('.home-chat input')
   const editing = draft && document.activeElement === draft
@@ -1056,7 +1144,8 @@ function profile() {
       <label>Usual time<select name="minutes">${durations.map(n => `<option ${p.minutes === n ? 'selected' : ''} value="${n}">${n} min</option>`).join('')}</select></label>
       <p>Time and goal stay on this device. ${solo() ? 'Your personal trail is private.' : 'Your current squad sees your nickname, avatar, cheers and moves.'}</p>
       <button class="primary">Save profile</button>
-    </form><button class="subtle" data-do="privacy">Privacy &amp; data</button>`)
+    </form><button class="subtle" data-do="tour-replay">${icon('play',15)} Replay introduction</button>
+    <button class="subtle" data-do="privacy">Privacy &amp; data</button>`)
 }
 
 function privacyInfo() {
@@ -1265,6 +1354,21 @@ async function act({ do: action, n, id, code }) {
     case 'download': return downloadStory()
     case 'share-story': return navigator.share({ files: [storyFile], title: 'My Rally move' })
     case 'tab': return go(value)
+    case 'tour-replay':
+      friendNext = true
+      return showTour(0)
+    case 'tour-next': return showTour(tourPage + 1)
+    case 'tour-back': return showTour(tourPage - 1)
+    case 'tour-end': return showTour(-1)
+    case 'tour-person': {
+      if (friendNext === Boolean(value)) return
+      friendNext = Boolean(value)
+      screen.querySelectorAll('.tour-switch button').forEach(button => {
+        button.setAttribute('aria-pressed', Number(button.dataset.n) === value)
+      })
+      screen.querySelector('.tour-art').innerHTML = relayExample()
+      return
+    }
     case 'close': return dismiss()
     case 'trail': return trail()
     case 'notifications': return notifications()
@@ -1394,8 +1498,9 @@ sheet.addEventListener('submit', e => {
 })
 
 function readInvite() {
-  const code = location.hash.match(/^#join=([a-f0-9]{10})$/i)?.[1].toUpperCase()
+  const code = location.hash.match(invitePattern)?.[1].toUpperCase()
   if (!code) return
+  if (tourPage >= 0) showTour(-1)
   if (state.workout) return notify('Finish your move, then open the invite again.')
   history.replaceState(null, '', location.pathname)
   if (state.sessions[code]) activate(code)
@@ -1409,6 +1514,9 @@ synchronize()
 setInterval(tick, 250)
 setInterval(synchronize, 5000)
 window.addEventListener('hashchange', readInvite)
+document.addEventListener('keydown', e => {
+  if (tourPage >= 0 && e.key === 'Escape') showTour(-1)
+})
 function interacted() {
   lastInteraction = Date.now()
 }
