@@ -7,7 +7,7 @@ Rally is a mobile web app for beginners who want to move with friends on differe
 <p align="center">
   <img src="docs/onboarding.webp" width="24%" alt="Try changing who goes next to compare two steps with three">
   <img src="docs/today.webp" width="24%" alt="Today's suggested walk and the shared mountain trail">
-  <img src="docs/ai-chat.webp" width="24%" alt="Gemini suggests a two-minute desk stretch before an exam">
+  <img src="docs/ai-chat.webp" width="24%" alt="Rally AI suggests a two-minute desk stretch with a timer and follow-up replies">
   <img src="docs/challenge.webp" width="24%" alt="Two friends completing a shared challenge">
 </p>
 
@@ -38,7 +38,7 @@ Coach estimates a duration on the device from up to five similar rated moves. A 
 ## Enable Gemini chat
 
 1. Put `GEMINI_API_KEY` in a local `.env` next to `server.mjs` or set it in the service environment. Restart the server. Keep the key out of browser code, screenshots, submissions and version control. The default model is `gemini-3.1-flash-lite`. The optional `GEMINI_MODEL` setting accepts a compatible Gemini model name.
-2. On **Today**, type “I have two minutes before an exam and need to stay seated” in **Rally AI** and press Send. Tap the chat icon for suggested prompts. You can also open **Coach → AI chat**. Try **Make it shorter** and start the timer. Only the user can start or save a move.
+2. On **Today**, tap the assistant’s greeting to open the chat, or choose **2 min stretch** or **Plan my week** to send a request. You can also type “I have two minutes before an exam and need to stay seated” into **Message Rally**. Try **Make it shorter** and start the timer. You can also open **Coach → AI chat**. Only the user can start or save a move.
 3. Try “Plan a week around my exams and remind me at 7 PM.” Review the seven days, change the time if needed, then choose **Save to My week**. The device stores the plan, start date and reminder settings. Open **Coach → My week** to start a move, change reminders or remove the schedule.
 4. Try “Challenge a friend to a two-minute walk.” Gemini proposes a move. Pick a squadmate in Rally, review the time and confirm the invitation.
 

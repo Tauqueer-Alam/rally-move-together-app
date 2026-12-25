@@ -1,9 +1,10 @@
 import { moves, day } from './core.js'
-import { icon } from './icons.js'
+import { assistantFace, icon } from './icons.js'
 
 const starters = ['I have 2 min at my desk', 'Plan my week and remind me at 7 PM', 'Challenge a friend to a walk']
 export const issues = {
-  busy: 'Coach is busy. Try again in a minute.',
+  busy: 'I’m busy right now. Try again in a minute.',
+  stopped: 'Reply stopped.',
   quota: 'Rally AI has reached its usage limit. Try My plan now or come back later.',
   disabled: 'Gemini isn’t set up on this server.',
   configuration: 'Gemini couldn’t connect with this server’s settings.',
@@ -47,7 +48,7 @@ function contextOf({ user, reply }) {
 
 // The only durable chat output is a schedule explicitly saved by the user.
 // Leaving this view removes the transcript and cancels an outstanding request.
-export function mountChat(root, { portable, replace, esc, initialMessage = '', begin, keep, inviteFriend, setReminder }) {
+export function mountChat(root, { portable, replace, esc, initialMessage = '', draft = '', begin, keep, inviteFriend, setReminder }) {
   const lifetime = new AbortController()
   let inFlight
   let turns = []
@@ -71,16 +72,22 @@ export function mountChat(root, { portable, replace, esc, initialMessage = '', b
       <button class="primary" data-chat="start">${icon('play',15)} Start ${pick.minutes} min ${move.action}</button></article>`
   }
 
+  function assistant(content) {
+    return `<div class="reply">${assistantFace()}<div class="bubble">${content}</div></div>`
+  }
+
   function bubble(turn, latest) {
     const { user, reply, issue } = turn
-    let out = `<div class="bubble mine">${esc(user)}</div>`
-    if (issue) return out + `<div class="bubble">${issues[issue] || issues.unavailable}
+    const out = `<div class="bubble mine">${esc(user)}</div>`
+    if (issue) return out + assistant(`${issues[issue] || issues.unavailable}
       ${latest ? `<div class="chat-actions"><button data-chat="retry">Retry</button>
-      <button data-do="coach-tab" data-n="0">Use offline plan</button></div>` : ''}</div>`
-    if (!reply) return out + `<div class="thinking">${icon('sparkle',16)} Thinking…</div>`
+      <button data-do="coach-tab" data-n="0">Use offline plan</button></div>` : ''}`)
+    if (!reply) return out + assistant(`<div class="thinking" role="status">
+      <span class="typing"><i></i><i></i><i></i></span><span>Thinking…</span>
+      <button class="link" data-chat="stop" aria-label="Stop reply">Stop</button></div>`)
     const summary = reply.pick ? describe(reply.pick) : reply.days ? '7-day plan' : ''
-    return out + `<div class="bubble">${reply.local ? '<small>Rally · local check</small>' : ''}${esc(reply.message)}
-      ${!latest && summary ? `<small>${summary}</small>` : ''}</div>${latest ? actionCard(turn) : ''}`
+    return out + assistant(`${reply.local ? '<small>Rally · local check</small>' : ''}${esc(reply.message)}
+      ${!latest && summary ? `<small>${summary}</small>` : ''}`) + (latest ? actionCard(turn) : '')
   }
 
   function draw() {
@@ -91,17 +98,14 @@ export function mountChat(root, { portable, replace, esc, initialMessage = '', b
       ? ['Lighter week', 'Add a rest day'] : pick
         ? [pick.minutes > 1 ? 'Make it shorter' : 'Another move', 'Plan my week']
         : ['Suggest a move', 'Plan my week']
-    log.innerHTML = last ? turns.map(t => bubble(t, t === last)).join('') :
-      `<div class="chat-welcome">
-        <div class="chat-orb">${icon('sparkle',36)}</div>
-        <h2>What fits your day?</h2>
-        <p>Tell me what’s getting in the way. We can pick one small move or plan a whole week.</p>
-        <div class="starters">${choices.map((s,i) => `<button data-chat="choose" data-index="${i}">${s} ${icon('arrow',16)}</button>`).join('')}</div>
-      </div>`
+    const welcome = assistant('Hi! I’m Rally, your fitness assistant. How much time do you have today?')
+    log.innerHTML = welcome + (last ? turns.map(t => bubble(t, t === last)).join('') :
+      `<div class="starters"><small>Try asking me</small>${choices.map((s,i) =>
+        `<button data-chat="choose" data-index="${i}">${icon(['clock','calendar','users'][i],17)}<span class="grow">${s}</span>${icon('arrow',16)}</button>`).join('')}</div>`)
     root.querySelector('.chat-choices').innerHTML = !last ? '' : choices.map((s,i) =>
       `<button data-chat="choose" data-index="${i}">${s}</button>`).join('')
     root.querySelector('[data-chat="clear"]').hidden = !last
-    root.querySelector('form button').disabled = pending
+    root.querySelector('form button').disabled = pending || !root.querySelector('form input').value.trim()
     root.querySelector('form input').disabled = pending
     // Keep the beginning of a long reply visible on short phone screens.
     const latest = log.querySelectorAll('.mine')[turns.length - 1]
@@ -125,7 +129,7 @@ export function mountChat(root, { portable, replace, esc, initialMessage = '', b
     const waiting = setTimeout(() => {
       const status = root.querySelector('.thinking')
       if (status && turns.includes(turn)) {
-        status.innerHTML = 'Still working… <button class="link" data-do="coach-tab" data-n="0">Use offline plan</button>'
+        status.querySelector('span:last-of-type').textContent = 'Still working…'
       }
     }, 6000)
     try {
@@ -138,7 +142,7 @@ export function mountChat(root, { portable, replace, esc, initialMessage = '', b
       if (result.ok && typeof data.message === 'string') turn.reply = data
       else turn.issue = Object.hasOwn(issues, data.error) ? data.error : 'unavailable'
     } catch (e) {
-      turn.issue = e.name === 'TimeoutError' ? 'timeout' : 'unavailable'
+      turn.issue = e.name === 'TimeoutError' ? 'timeout' : e.name === 'AbortError' ? 'stopped' : 'unavailable'
     } finally {
       clearTimeout(waiting)
       if (!lifetime.signal.aborted && turns.includes(turn)) {
@@ -167,13 +171,17 @@ export function mountChat(root, { portable, replace, esc, initialMessage = '', b
         return offline(issues.unavailable)
       }
     }
-    root.innerHTML = `<div class="chat-top row"><span class="eyebrow">${icon('sparkle',15)} Gemini</span>
-      <button class="link" data-chat="clear">Clear chat</button></div>
-      <div class="chat-log" role="log" aria-label="Coach conversation"></div>
-      <div class="chat-choices"></div>
-      <form class="coach-request"><input aria-label="Message Rally Coach" placeholder="Tell me about your day…" maxlength="400" autocomplete="off" enterkeyhint="send" required>
-      <button aria-label="Send message">${icon('arrow',20)}</button></form>
-      <small class="chat-disclosure">Gemini gets this chat and the weekday. Leave AI chat to clear it here. Keep personal details out.</small>`
+    root.innerHTML = `<div class="chat-log" role="log" aria-label="Coach conversation"></div>
+      <div class="chat-tools"><div class="chat-choices"></div>
+        <button class="link" data-chat="clear">Clear chat</button></div>
+      <form class="composer"><input aria-label="Message Rally Coach" placeholder="Message Rally…" maxlength="400" autocomplete="off" enterkeyhint="send" required>
+      <button type="submit" aria-label="Send message">${icon('send',20)}</button></form>
+      <small class="chat-disclosure">Gemini gets this chat and the weekday. Closing clears the chat here. Avoid personal details.</small>`
+    const composer = root.querySelector('form input')
+    composer.value = draft
+    composer.addEventListener('input', () => {
+      root.querySelector('form button').disabled = pending || !composer.value.trim()
+    })
     root.querySelector('form').addEventListener('submit', e => {
       e.preventDefault()
       e.stopPropagation()
@@ -190,6 +198,7 @@ export function mountChat(root, { portable, replace, esc, initialMessage = '', b
         case 'reminder': return replace ? setReminder(last.reply.reminder) :
           send('Build a seven-day plan and remind me at ' + last.reply.reminder)
         case 'save': return keep({ first: last.first, days: last.reply.days, reminder: root.querySelector('input[type=time]').value })
+        case 'stop': return inFlight?.abort()
         case 'clear':
           inFlight?.abort()
           turns = []

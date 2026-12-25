@@ -1,5 +1,5 @@
 import { moves, goal, durations, day, suggest, sampleRoom, addActivity, reward, climb, cheer, challenge, phrases, checkpoints, nextNote, noteVisible, syncDue } from './core.js'
-import { icon, summitBadge } from './icons.js'
+import { icon, assistantFace, summitBadge } from './icons.js'
 import { planMove } from './planner.js'
 import { makeStory } from './story.js'
 import { coachPlan, coachWeek, squadMission, energyNames, effortNames, ratedMoves } from './coach.js'
@@ -340,16 +340,38 @@ function animateClimb(from, to, root = sheet) {
 
 const details = (move, minutes) => `<span class="details">${icon('clock',15)} ${minutes} min <i></i> ${icon('level',15)} ${moves[move].level}</span>`
 
+const quickChats = [
+  ['clock', '2 min stretch', 'I have 2 minutes for a seated desk stretch.'],
+  portable ? ['moves', 'Easy walk', 'I have 5 minutes for an easy walk.']
+    : ['calendar', 'Plan my week', 'Plan my week with short moves and rest days.']
+]
+
 function homeChat() {
   const title = portable ? 'Ask Rally' : 'Rally AI'
+  const greeting = portable ? 'Hi! How much time do you have?' : 'Hi! Need a move or a plan?'
   return `<form class="home-chat" aria-label="${title}">
-    <button type="button" class="home-chat-open" aria-haspopup="dialog" aria-label="${portable ? 'Open Ask Rally' : 'Open Rally AI chat'}"
-      ${portable ? 'data-do="ask"' : 'data-do="coach-tab" data-n="2"'}>${icon('chat',26)}</button>
-    <label class="grow"><span>${title} <small>${portable ? 'On device' : 'Chat with Gemini'}</small></span>
-      <input name="question" placeholder="${portable ? 'How much time do you have?' : 'Ask for a move or a plan…'}"
-        maxlength="${portable ? 150 : 400}" autocomplete="off" enterkeyhint="send"></label>
-    <button type="submit" aria-label="${portable ? 'Find my move' : 'Send to Rally AI'}" aria-haspopup="dialog">${icon('arrow',20)}</button>
+    <button type="button" class="home-chat-open" aria-haspopup="dialog" data-do="open-chat"
+        aria-label="${portable ? 'Open Ask Rally' : 'Open Rally AI chat'}" aria-describedby="rally-greeting">
+      ${assistantFace()}
+      <span class="hello grow">
+        <span class="row">${title}<small>${portable ? 'On device' : 'Gemini'}</small>${icon('expand',16)}</span>
+        <span id="rally-greeting">${greeting}</span>
+      </span>
+    </button>
+    <div class="home-prompts">${quickChats.map(([symbol, label], i) =>
+      `<button type="button" data-do="quick-chat" data-n="${i}" aria-haspopup="dialog">${icon(symbol,15)}${label}</button>`).join('')}</div>
+    <div class="composer"><input name="question" aria-label="Message Rally" placeholder="Message Rally…"
+      maxlength="${portable ? 150 : 400}" autocomplete="off" enterkeyhint="send">
+      <button type="submit" aria-label="${portable ? 'Find my move' : 'Send to Rally AI'}" aria-haspopup="dialog">${icon('send',20)}</button>
+    </div>
   </form>`
+}
+
+function openHomeChat(message = '', draft = '') {
+  if (!portable) return coachChat(message, true, draft)
+  askRally()
+  sheet.querySelector('[name=request]').value = message || draft
+  if (message) plannerResult(message)
 }
 
 function todayCard() {
@@ -366,7 +388,7 @@ function todayCard() {
         ${details(move,minutes)}
         <span class="reward">${icon('bolt',15)} ${bonus ? 'Relay bonus · +2 steps' : solo() ? '+1 trail step' : '+1 squad step'}</span>
       </button>
-      <button class="primary" data-do="start">${icon('play',17)} Start ${active.action}</button>
+      <button class="primary" data-do="start" aria-label="Start ${active.action}">${icon('play',17)}<span>Start <span class="start-name">${active.action}</span></span></button>
     </article>`
 }
 
@@ -674,10 +696,11 @@ function coachTabs(tab) {
     `<button data-do="coach-tab" data-n="${i}" aria-pressed="${tab === i}">${i === 2 ? icon('sparkle',15) : ''}${name}</button>`).join('')}</div>`
 }
 
-function coachChat(initialMessage = '') {
-  pop('Rally Coach', `<div class="coach-body chat-body">${coachTabs(2)}<div class="chat"></div></div>`, 'chat')
+function coachChat(initialMessage = '', direct = false, draft = '') {
+  const title = `<span class="assistant-title">${assistantFace()}<span>Rally AI<small>${portable ? 'On this device' : 'Fitness assistant · Gemini'}</small></span></span>`
+  pop(title, `<div class="coach-body chat-body">${direct ? '' : coachTabs(2)}<div class="chat"></div></div>`, 'chat')
   leaveChat = mountChat(sheet.querySelector('.chat'), {
-    portable, esc, initialMessage, replace: activeWeek(state.weekPlan),
+    portable, esc, initialMessage, draft, replace: activeWeek(state.weekPlan),
     begin: pick => start(pick.move, pick.minutes, false, 1),
     keep: keepWeek, inviteFriend: challengeEditor, setReminder: reminderEditor
   })
@@ -1289,6 +1312,13 @@ async function act({ do: action, n, id, code }) {
       return render()
     case 'calendar': return downloadPlan()
     case 'coach': return openCoach()
+    case 'quick-chat': return openHomeChat(quickChats[value][2])
+    case 'open-chat': {
+      const input = screen.querySelector('.home-chat input')
+      const draft = input.value
+      input.value = ''
+      return openHomeChat('', draft)
+    }
     case 'coach-tab':
       if (value === 2 && opened === 'chat' && sheet.querySelector('.chat-log')) return
       if (value === 2) return coachChat()
@@ -1484,12 +1514,7 @@ screen.addEventListener('submit', e => {
     const input = e.target.elements.question
     const message = input.value.trim()
     input.value = ''
-    if (!portable) return coachChat(message)
-    askRally()
-    if (message) {
-      sheet.querySelector('[name=request]').value = message
-      plannerResult(message)
-    }
+    openHomeChat(message)
   })
 })
 sheet.addEventListener('submit', e => {

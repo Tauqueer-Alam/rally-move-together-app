@@ -1,5 +1,8 @@
 // Original 24 px line icons, inheriting foreground color and selected state.
 const paths = {
+  send: '<path d="m21 3-6.8 18-3.7-7.5L3 9.8 21 3Zm0 0L10.5 13.5"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m-7 3h2"/>',
+  expand: '<path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/>',
   chat: '<path d="M8 20 3 22l1.3-5A9.1 9.1 0 0 1 3 12C3 6.5 7 3 12 3s9 3.5 9 9-4 9-9 9a10 10 0 0 1-4-1Z"/><path fill="currentColor" stroke-width="1.1" d="M12 6q.7 5 5.5 6-4.8.9-5.5 6-.7-5.1-5.5-6Q11.3 11 12 6Z"/>',
   coach: '<path d="M12 4v3m-2-4h4M2 12v4m20-4v4"/><rect x="5" y="7" width="14" height="13" rx="4"/><path d="M9 12v1m6-1v1m-5 3q2 1.6 4 0"/>',
   letter: '<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m3 7 7 5q2 1.6 4 0l7-5"/>',
@@ -33,6 +36,25 @@ const paths = {
 
 export function icon(name, size = 20) {
   return `<svg aria-hidden="true" class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`
+}
+
+// Shared identity for the greeting, conversation and typing indicator.
+export function assistantFace() {
+  return `<svg class="assistant-face" viewBox="0 0 64 64" aria-hidden="true">
+    <path stroke="#caf467" stroke-width="3.5" d="M32 18V8"/>
+    <circle cx="32" cy="7" r="4.4" fill="#b7ff00"/><circle cx="31" cy="5.6" r="1.5" fill="white"/>
+    <rect x="1" y="27" width="62" height="16" rx="6" fill="#a1d221"/>
+    <path fill="#b7ff00" d="M14 60q0-13 18-13t18 13q-17 7-36 0"/>
+    <path fill="#203514" d="m27 60 4-7h2l-4 7zm4 0 4-7 2 7h-2l-.5-3-1.5 3z"/>
+    <rect x="6" y="14" width="52" height="38" rx="17" fill="#a8c5a5"/>
+    <rect x="6" y="12" width="52" height="37" rx="17" fill="#f2f8e9"/>
+    <rect x="11" y="18" width="42" height="27" rx="12" fill="#0a1710"/>
+    <path fill="#273c31" d="M13 32q0-12 11-12h16q-19 3-27 12"/>
+    <g class="bot-eyes" fill="#bdff33">
+      <rect x="20" y="25" width="5" height="8" rx="2.5"/><rect x="39" y="25" width="5" height="8" rx="2.5"/>
+    </g>
+    <path d="M28 35q4 5 8 0" fill="none" stroke="#bdff33" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`
 }
 
 // A summit pin with a cut-out ridge and a moving reflection.

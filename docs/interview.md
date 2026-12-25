@@ -13,7 +13,7 @@ Gemini can suggest a shorter move, but the score depends only on who went last. 
 Start with a concrete problem. Two friends can each spare five minutes, but they cannot find the same five minutes. Rally makes each friend’s activity set up the next turn.
 
 - Open the trail. Every saved move contributes one step. Switching people contributes one extra step, whether the move lasted one minute or fifteen.
-- In **Rally AI** on the Today screen, type “Two minutes before my exam. I have to stay seated.” Send it and tap **Make it shorter**. Start the guided timer. A fresh visitor starts at 0/10. Solo moves stay in this browser.
+- On Today, tap **2 min stretch** beneath Rally’s greeting. When the assistant suggests a desk stretch, tap **Make it shorter**. Start the one-minute timer. Point out that Gemini proposes the move while you decide when to begin. A fresh visitor starts at 0/10.
 - Try “Plan my week and remind me at 7 PM.” Show the editable time and the seven-day plan. Explain that reminders appear inside Rally. Users can import the calendar download for alerts outside the app.
 - In **Squad → Challenge a friend**, invite the second member to stretch for a minute. Accept in the other window. Once both save a matching move, they earn Trail partners. For an offline rehearsal, the downloaded HTML includes **Try a sample invite** and a simulated partner.
 - Open **Progress → Weekly report**. Review the totals before sharing them. With a new profile, use the sample week. Show one Gemini suggestion and review the proposed schedule.

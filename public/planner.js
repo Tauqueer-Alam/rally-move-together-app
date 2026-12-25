@@ -33,7 +33,8 @@ const examples = [
   ]
 ]
 
-const stopWords = new Set('a am an and are at be can do for get have i in is it just me min mins minute minutes my of on only please some something the this to want with workout'.split(' '))
+// "Easy" can describe any activity, even if only one example uses it.
+const stopWords = new Set('a am an and are at be can do easy for get have i in is it just me min mins minute minutes my of on only please some something the this to want with workout'.split(' '))
 function terms(text) {
   return new Set((text.toLowerCase().match(/[a-z]+/g) || []).filter(t => !stopWords.has(t)))
 }
@@ -89,8 +90,8 @@ function requestedTime(text) {
 }
 
 const intents = [
-  'walk(?:ing)?|stroll(?:ing)?',
-  'stretch(?:es|ing)?|sitting|seated|chairs?',
+  '(?:easy )?walk(?:ing)?|stroll(?:ing)?',
+  '(?:desk )?stretch(?:es|ing)?|sitting|seated|chairs?',
   'danc(?:e|ing)|music',
   'walls?(?: push[ -]?ups?)?|push[ -]?ups?|strength'
 ]
