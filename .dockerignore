@@ -1,0 +1,7 @@
+*
+!server.mjs
+!service.mjs
+!gemini.mjs
+!package.json
+!public/
+!public/**

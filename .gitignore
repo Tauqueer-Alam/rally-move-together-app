@@ -1,0 +1,11 @@
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+node_modules/
+.vercel/
+.pnpm-store/
+submission/
+tmp/
+.DS_Store
+Thumbs.db
